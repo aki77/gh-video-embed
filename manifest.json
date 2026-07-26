@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "GitHub Video Embed",
+  "version": "0.1.0",
+  "description": "Play video files linked in GitHub PRs and Issues inline.",
+  "host_permissions": ["https://raw.githubusercontent.com/*"],
+  "content_scripts": [
+    {
+      "matches": ["https://github.com/*"],
+      "js": ["src/content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["src/player.html", "src/player.js"],
+      "matches": ["https://github.com/*"]
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; media-src https://raw.githubusercontent.com https://github.com; img-src 'self'; frame-ancestors https://github.com"
+  }
+}
