@@ -14,19 +14,19 @@
   const FALLBACK_HEIGHT = 9;
   const WATCHDOG_MS = 15000;
 
-  const OPEN_ORIGINAL = '下の「元のファイルを開く」から確認してください。';
+  const OPEN_ORIGINAL = 'Check it via "Open original file" below.';
 
   // MediaError.code -> message. A lookup table rather than a switch: this is
   // static data, not control flow.
   const ERROR_MESSAGES = {
-    1: '読み込みが中断されました。', // MEDIA_ERR_ABORTED
-    2: 'ネットワークエラーで読み込めませんでした。', // MEDIA_ERR_NETWORK
-    3: `動画のデコードに失敗しました。${OPEN_ORIGINAL}`, // MEDIA_ERR_DECODE
+    1: 'Loading was aborted.', // MEDIA_ERR_ABORTED
+    2: 'A network error prevented loading.', // MEDIA_ERR_NETWORK
+    3: `Failed to decode the video. ${OPEN_ORIGINAL}`, // MEDIA_ERR_DECODE
     // MEDIA_ERR_SRC_NOT_SUPPORTED. The common real-world case: a .mov carrying
     // ProRes or HEVC, which Chrome cannot decode even though it downloads fine.
-    4: `この形式は Chrome で再生できません（.mov の ProRes / HEVC など）。下の「元のファイルを開く」からダウンロードして確認してください。`,
+    4: `This format cannot be played by Chrome (e.g. .mov with ProRes / HEVC). Download it via "Open original file" below to check it.`,
   };
-  const UNKNOWN_ERROR = `動画を読み込めませんでした。${OPEN_ORIGINAL}`;
+  const UNKNOWN_ERROR = `Failed to load the video. ${OPEN_ORIGINAL}`;
 
   const video = document.getElementById('v');
   const err = document.getElementById('err');
@@ -83,7 +83,7 @@
 
   if (validated === null) {
     console.warn('[gh-video-embed] rejected src parameter:', requested);
-    showError('再生できない URL です。');
+    showError('This URL cannot be played.');
     sendResize(FALLBACK_WIDTH, FALLBACK_HEIGHT);
     return;
   }

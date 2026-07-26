@@ -87,7 +87,7 @@
     anchor.replaceWith(wrapper);
     wrapper.append(iframe, anchor);
 
-    anchor.textContent = '元のファイルを開く';
+    anchor.textContent = 'Open original file';
     anchor.style.display = 'inline-block';
     anchor.style.marginTop = '4px';
     anchor.style.fontSize = '12px';

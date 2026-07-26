@@ -1,50 +1,50 @@
 # GitHub Video Embed
 
-GitHub の PR / Issue / コミットコメント内にある「リポジトリ内の動画ファイルへのリンク」を、インライン再生可能なプレイヤーに自動で置き換える Chrome 拡張です。
+A Chrome extension that automatically replaces links to video files hosted in a repository — found in GitHub PR / Issue / commit comments — with an inline, playable player.
 
-背景として、E2E テスト（Playwright）のスクリーンショット動画（mp4）を専用ブランチに保存し、PR 本文からリンク参照する運用をしています。これまではリンクをクリックして別タブで開かないと内容を確認できず、レビューの手間になっていました。この拡張を入れると、そのリンクがページ内でそのまま再生できるプレイヤーに置き換わります。
+Background: we store E2E test (Playwright) screenshot videos (mp4) on a dedicated branch and reference them from PR descriptions. Previously you had to click the link and open it in another tab just to check the content, which was a review hassle. With this extension installed, those links are replaced in-place with a player you can watch right on the page.
 
-## インストール
+## Install
 
-Chrome Web Store には公開していません。unpacked（パッケージ化されていない拡張機能）として読み込んでください。
+Not published on the Chrome Web Store. Load it as an unpacked extension.
 
-1. `chrome://extensions` を開く
-2. 右上の「デベロッパーモード」を ON にする
-3. 「パッケージ化されていない拡張機能を読み込む」からこのリポジトリのディレクトリを選択する
+1. Open `chrome://extensions`
+2. Turn on "Developer mode" in the top right
+3. Click "Load unpacked" and select this repository's directory
 
-## 対応 URL 形式
+## Supported URL formats
 
-以下の形式のリンクが対象です。
+Links in the following formats are targeted:
 
-- `https://github.com/{owner}/{repo}/blob/{ref}/{path}.{mp4,webm,mov}`（`?raw=true` の有無は問わない）
+- `https://github.com/{owner}/{repo}/blob/{ref}/{path}.{mp4,webm,mov}` (with or without `?raw=true`)
 - `https://github.com/{owner}/{repo}/raw/{ref}/{path}.{mp4,webm,mov}`
-- `https://raw.githubusercontent.com/...` への直リンク
+- Direct links to `https://raw.githubusercontent.com/...`
 
-拡張子の大文字小文字は問いません。日本語などを含む percent-encoded なパスにも対応しています。`feature/v2` のようにスラッシュを含むブランチ名も解釈できます。
+Extensions are matched case-insensitively. Percent-encoded paths (e.g. containing non-ASCII characters) are supported. Branch names containing slashes, like `feature/v2`, are also handled correctly.
 
-## 仕組み（将来の自分向け）
+## How it works (notes for future me)
 
-GitHub の CSP（`media-src`）には `raw.githubusercontent.com` が含まれていないため、ページに直接 `<video src>` を挿入しても再生できません。`blob/...?raw=true` は `github.com/{owner}/{repo}/raw/refs/heads/...` を経由する **2ホップのリダイレクト**であり、CSP はリダイレクトチェーン内の全 URL に対して評価されるため、中間ホップが `github.com` であっても最終的には弾かれます。
+GitHub's CSP (`media-src`) does not include `raw.githubusercontent.com`, so inserting a `<video src>` directly into the page can't play it. `blob/...?raw=true` is a **two-hop redirect** that goes through `github.com/{owner}/{repo}/raw/refs/heads/...`, and since CSP is evaluated against every URL in the redirect chain, it gets blocked at the end even though the intermediate hop is `github.com`.
 
-一方で `chrome-extension:` スキームのページはホストページの CSP 適用対象外です。そこで拡張に同梱した `player.html` を iframe として埋め込み、その中で `<video>` を再生しています。iframe 内では manifest の `content_security_policy.extension_pages` が適用されるため、そちらに `raw.githubusercontent.com` 等を許可しておけば再生できます。
+A `chrome-extension:` scheme page, on the other hand, is not subject to the host page's CSP. So we embed the extension's bundled `player.html` as an iframe and play the `<video>` inside it. Inside the iframe, the manifest's `content_security_policy.extension_pages` applies instead, so allowing `raw.githubusercontent.com` there lets it play.
 
-なお、`declarativeNetRequest` で CSP レスポンスヘッダーを書き換える方式は検討の上で却下しています。GitHub の `script-src` はリクエストごとに変わる nonce を含んでおり部分的な書き換えができず、「CSP を丸ごと削除する」ことしかできません。ログイン中の `github.com` で CSP を無効化するのは割に合わないと判断しました。iframe 方式を将来「単純化」しようとした際に、同じ検討を繰り返さないための記録です。
+We also considered and rejected rewriting the CSP response header with `declarativeNetRequest`. GitHub's `script-src` includes a nonce that changes per request, so a partial rewrite isn't possible — the only option would be to strip the CSP entirely, which isn't worth doing on `github.com` while logged in. This is a record of that decision, so we don't retread the same ground if we ever try to "simplify" the iframe approach.
 
-参考: [aki77/artifact-branch-publish-action](https://github.com/aki77/artifact-branch-publish-action)（この拡張が想定する、E2E テストのスクリーンショット動画を専用ブランチに保存する GitHub Action）
+See also: [aki77/artifact-branch-publish-action](https://github.com/aki77/artifact-branch-publish-action) (the GitHub Action this extension assumes, for saving E2E test screenshot videos to a dedicated branch).
 
-## 既知の制限
+## Known limitations
 
-- `.mov` はコーデック依存です。H.264 であれば再生できますが、ProRes / HEVC は Chrome が再生できません。その場合はプレイヤーにエラーが表示され、「元のファイルを開く」リンクから元ファイルに遷移できます
-- 大きいファイルはストリーミング開始が遅くなります
-- Chrome のみ対応です（Firefox / Safari は未対応）
-- Files changed タブなど、リンクではなくプレーンテキストとして URL が表示されるケースは対象外です
-- コードブロック（`pre` / `code`）内のリンクは意図的に置換しません
+- `.mov` playback depends on codec. H.264 plays fine, but Chrome cannot play ProRes / HEVC. In that case the player shows an error, with an "Open original file" link to the original file
+- Large files are slower to start streaming
+- Chrome only (Firefox / Safari are not supported)
+- Cases where the URL appears as plain text rather than a link (e.g. the "Files changed" tab) are not covered
+- Links inside code blocks (`pre` / `code`) are intentionally left unreplaced
 
-## 開発
+## Development
 
 ```sh
 pnpm install
 pnpm test
 ```
 
-`pnpm test` は vitest による `src/match.js`（URL 判定ロジック）のユニットテストです。ビルドステップは無く、`src/` 以下のファイルをそのまま拡張として読み込む構成になっています。
+`pnpm test` runs the vitest unit tests for `src/match.js` (the URL matching logic). There is no build step — the files under `src/` are loaded as-is as the extension.
