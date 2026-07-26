@@ -1,6 +1,6 @@
 # GitHub Video Embed
 
-A Chrome extension that automatically replaces links to video files hosted in a repository — found in GitHub PR / Issue / commit comments — with an inline, playable player.
+A Chrome extension that automatically replaces links to video files hosted in a repository — found on GitHub PR pages, Issue pages, and Actions run summary pages — with an inline, playable player.
 
 Background: we store E2E test (Playwright) screenshot videos (mp4) on a dedicated branch and reference them from PR descriptions. Previously you had to click the link and open it in another tab just to check the content, which was a review hassle. With this extension installed, those links are replaced in-place with a player you can watch right on the page.
 
@@ -12,9 +12,17 @@ Not published on the Chrome Web Store. Load it as an unpacked extension.
 2. Turn on "Developer mode" in the top right
 3. Click "Load unpacked" and select this repository's directory
 
-## Supported URL formats
+## Supported pages and URL formats
 
-Links in the following formats are targeted:
+The content script only runs on:
+
+- `https://github.com/{owner}/{repo}/pull/*` (PRs, including the Conversation tab and its comments)
+- `https://github.com/{owner}/{repo}/issues/*` (Issues and their comments)
+- `https://github.com/{owner}/{repo}/actions/runs/*` (Actions run summary pages)
+
+It is intentionally scoped to just these pages, not all of `github.com` — running everywhere would rewrite video links on pages like file listings or the code browser, where that'd be surprising rather than helpful.
+
+On those pages, links in the following formats are targeted:
 
 - `https://github.com/{owner}/{repo}/blob/{ref}/{path}.{mp4,webm,mov}` (with or without `?raw=true`)
 - `https://github.com/{owner}/{repo}/raw/{ref}/{path}.{mp4,webm,mov}`

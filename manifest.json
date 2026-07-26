@@ -6,7 +6,11 @@
   "host_permissions": ["https://raw.githubusercontent.com/*"],
   "content_scripts": [
     {
-      "matches": ["https://github.com/*"],
+      "matches": [
+        "https://github.com/*/*/pull/*",
+        "https://github.com/*/*/issues/*",
+        "https://github.com/*/*/actions/runs/*"
+      ],
       "js": ["src/match.js", "src/content.js"],
       "run_at": "document_idle"
     }
