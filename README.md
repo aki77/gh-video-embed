@@ -58,6 +58,11 @@ GitHub の CSP（`media-src`）には `raw.githubusercontent.com` が含まれ�
 - 動画データがメモリに丸ごと載ります。**10MB を超える場合はダウンロードせずリンクのままにする**閾値を設ける想定です
 - `raw.githubusercontent.com` は `Access-Control-Allow-Origin: *` を返すため CORS では詰まりません。`host_permissions` も既に fetch をカバーしていることを実測で確認済みです
 
+実装時に必ず踏む落とし穴が2つあります（現行コードの前提が Phase 3 で崩れる箇所）。
+
+- `player.js` の `notified` フラグは「`resize` は1回しか送らない」前提です。Blob URL で `video.src` を差し替えると `loadedmetadata` が再発火しますが、初回の失敗時に fallback の 16:9 を送信済みなので**2回目が送られず、アスペクト比が 16:9 に固定されます**。「本物の寸法なら fallback を上書きしてよい」形に変える必要があります
+- `resize` メッセージは成功と失敗を区別しません（失敗時も 16:9 を送る）。そのため content script 側は「直リンクでの再生が失敗した」ことを知る手段を持ちません。fetch フォールバックの起動条件にするには、`resize` に `degraded` 相当のフィールドを足すか `error` 型を追加する必要があります
+
 ### Phase 4: 仕上げ
 
 プレイヤー体裁の追い込み、テストの網羅拡充を行います。

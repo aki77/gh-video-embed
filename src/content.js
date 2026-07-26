@@ -5,9 +5,13 @@
 // populated `globalThis.__ghVideoEmbed` in this isolated world by the time
 // this runs.
 (function () {
-  const { toVideoUrl } = globalThis.__ghVideoEmbed;
+  const { toVideoUrl, MESSAGE_SOURCE } = globalThis.__ghVideoEmbed;
 
   const MARK = 'data-gh-video-embedded';
+  // Skipping processed anchors in the selector rather than in JS: the whole
+  // body is rescanned on every mutation, and on a busy PR the great majority
+  // of matches are anchors we have already embedded.
+  const UNPROCESSED_LINKS = `a[href]:not([${MARK}])`;
   const PLAYER = chrome.runtime.getURL('src/player.html');
   // Derived at runtime rather than hardcoded: the extension id (and therefore
   // the origin) differs between unpacked installs and the Web Store build.
@@ -24,19 +28,22 @@
   function scan(root) {
     if (!root) return;
 
-    for (const anchor of root.querySelectorAll('a[href]')) {
-      // Already processed. This is what makes scan() idempotent, and is the
-      // third layer of the MutationObserver loop guard below.
-      if (anchor.hasAttribute(MARK)) continue;
-
-      // Links inside code blocks and diffs are content being *displayed*, not
-      // references to follow. Never rewrite them.
-      if (anchor.closest('pre, code')) continue;
-
+    // The `:not([MARK])` in the selector is what makes scan() idempotent, and
+    // is the third layer of the MutationObserver loop guard below.
+    for (const anchor of root.querySelectorAll(UNPROCESSED_LINKS)) {
       // `anchor.href` (the IDL attribute) is always an absolute URL, which is
       // what toVideoUrl requires; `getAttribute('href')` would not be.
       const videoUrl = toVideoUrl(anchor.href);
       if (videoUrl === null) continue;
+
+      // Checked after toVideoUrl, not before: closest() walks ancestors to the
+      // root, while toVideoUrl rejects the overwhelming majority of links
+      // (navigation, mentions, issue refs) on a cheap extension test. This
+      // keeps the ancestor walk to the handful of links that are real videos.
+      //
+      // Links inside code blocks and diffs are content being *displayed*, not
+      // references to follow. Never rewrite them.
+      if (anchor.closest('pre, code')) continue;
 
       embed(anchor, videoUrl);
     }
@@ -106,7 +113,7 @@
     if (e.origin !== EXT_ORIGIN) return;
 
     const d = e.data;
-    if (!d || d.source !== 'gh-video-embed' || d.type !== 'resize') return;
+    if (!d || d.source !== MESSAGE_SOURCE || d.type !== 'resize') return;
 
     // Match the sender by window identity, not by URL or index: URLs are not
     // unique (the same video can be linked twice on one page) and indices go

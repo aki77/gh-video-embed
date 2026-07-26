@@ -60,5 +60,9 @@
     return null;
   }
 
-  root.__ghVideoEmbed = { toVideoUrl };
+  // MESSAGE_SOURCE tags every postMessage between content.js and player.js.
+  // Shared from here (the only file both contexts load) so a rename cannot
+  // desync the sender from the receiver: a mismatch would silently drop the
+  // message, leaving the iframe stuck at its placeholder ratio with no error.
+  root.__ghVideoEmbed = { toVideoUrl, MESSAGE_SOURCE: 'gh-video-embed' };
 })(globalThis);

@@ -7,12 +7,26 @@
 // load the file. Inside a chrome-extension: iframe, this extension's own
 // `extension_pages` CSP applies instead.
 (function () {
-  const { toVideoUrl } = globalThis.__ghVideoEmbed;
+  const { toVideoUrl, MESSAGE_SOURCE } = globalThis.__ghVideoEmbed;
 
   const PARENT_ORIGIN = 'https://github.com';
   const FALLBACK_WIDTH = 16;
   const FALLBACK_HEIGHT = 9;
   const WATCHDOG_MS = 15000;
+
+  const OPEN_ORIGINAL = '下の「元のファイルを開く」から確認してください。';
+
+  // MediaError.code -> message. A lookup table rather than a switch: this is
+  // static data, not control flow.
+  const ERROR_MESSAGES = {
+    1: '読み込みが中断されました。', // MEDIA_ERR_ABORTED
+    2: 'ネットワークエラーで読み込めませんでした。', // MEDIA_ERR_NETWORK
+    3: `動画のデコードに失敗しました。${OPEN_ORIGINAL}`, // MEDIA_ERR_DECODE
+    // MEDIA_ERR_SRC_NOT_SUPPORTED. The common real-world case: a .mov carrying
+    // ProRes or HEVC, which Chrome cannot decode even though it downloads fine.
+    4: `この形式は Chrome で再生できません（.mov の ProRes / HEVC など）。下の「元のファイルを開く」からダウンロードして確認してください。`,
+  };
+  const UNKNOWN_ERROR = `動画を読み込めませんでした。${OPEN_ORIGINAL}`;
 
   const video = document.getElementById('v');
   const err = document.getElementById('err');
@@ -47,7 +61,7 @@
     clearTimeout(watchdog);
 
     parent.postMessage(
-      { source: 'gh-video-embed', type: 'resize', width, height },
+      { source: MESSAGE_SOURCE, type: 'resize', width, height },
       PARENT_ORIGIN
     );
   }
@@ -91,26 +105,7 @@
     const code = video.error ? video.error.code : 0;
     const detail = video.error && video.error.message ? video.error.message : '';
 
-    let message;
-    switch (code) {
-      case 1: // MEDIA_ERR_ABORTED
-        message = '読み込みが中断されました。';
-        break;
-      case 2: // MEDIA_ERR_NETWORK
-        message = 'ネットワークエラーで読み込めませんでした。';
-        break;
-      case 3: // MEDIA_ERR_DECODE
-        message = '動画のデコードに失敗しました。下の「元のファイルを開く」から確認してください。';
-        break;
-      case 4: // MEDIA_ERR_SRC_NOT_SUPPORTED
-        // The common real-world case: a .mov carrying ProRes or HEVC, which
-        // Chrome cannot decode even though the file downloads fine.
-        message =
-          'この形式は Chrome で再生できません（.mov の ProRes / HEVC など）。下の「元のファイルを開く」からダウンロードして確認してください。';
-        break;
-      default:
-        message = '動画を読み込めませんでした。下の「元のファイルを開く」から確認してください。';
-    }
+    const message = ERROR_MESSAGES[code] || UNKNOWN_ERROR;
 
     console.warn(
       '[gh-video-embed] playback error',
