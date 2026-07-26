@@ -3,18 +3,14 @@
   "name": "GitHub Video Embed",
   "version": "0.1.0",
   "description": "Play video files linked in GitHub PRs and Issues inline.",
-  "host_permissions": ["https://raw.githubusercontent.com/*"],
-  "content_scripts": [
-    {
-      "matches": [
-        "https://github.com/*/*/pull/*",
-        "https://github.com/*/*/issues/*",
-        "https://github.com/*/*/actions/runs/*"
-      ],
-      "js": ["src/match.js", "src/content.js"],
-      "run_at": "document_idle"
-    }
+  "permissions": ["scripting", "tabs"],
+  "host_permissions": [
+    "https://raw.githubusercontent.com/*",
+    "https://github.com/*"
   ],
+  "background": {
+    "service_worker": "src/background.js"
+  },
   "web_accessible_resources": [
     {
       "resources": ["src/player.html", "src/player.js", "src/match.js"],

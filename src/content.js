@@ -1,10 +1,18 @@
 'use strict';
 
-// Content script (classic, not a module). `src/match.js` is injected before
-// this file by manifest.json's `content_scripts.js` array, so it has already
-// populated `globalThis.__ghVideoEmbed` in this isolated world by the time
-// this runs.
+// Content script (classic, not a module), injected imperatively by
+// src/background.js via chrome.scripting.executeScript. `src/match.js` is
+// listed first in that call, so it has already populated
+// `globalThis.__ghVideoEmbed` in this isolated world by the time this runs.
 (function () {
+  // background.js injects this script imperatively (see src/background.js)
+  // and guards against re-injecting into the same tab, but this flag is a
+  // second line of defense in case that guard is ever bypassed: without it, a
+  // second injection would attach a second MutationObserver + message
+  // listener onto the same page.
+  if (globalThis.__ghVideoEmbedLoaded) return;
+  globalThis.__ghVideoEmbedLoaded = true;
+
   const { toVideoUrl, MESSAGE_SOURCE } = globalThis.__ghVideoEmbed;
 
   const MARK = 'data-gh-video-embedded';
