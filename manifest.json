@@ -7,13 +7,13 @@
   "content_scripts": [
     {
       "matches": ["https://github.com/*"],
-      "js": ["src/content.js"],
+      "js": ["src/match.js", "src/content.js"],
       "run_at": "document_idle"
     }
   ],
   "web_accessible_resources": [
     {
-      "resources": ["src/player.html", "src/player.js"],
+      "resources": ["src/player.html", "src/player.js", "src/match.js"],
       "matches": ["https://github.com/*"]
     }
   ],

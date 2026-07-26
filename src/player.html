@@ -1,11 +1,19 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ja">
 <head>
 <meta charset="utf-8">
 <title>Player</title>
 </head>
+<!-- No inline <script>, no inline style="", no <style> block: the
+     extension_pages CSP is `default-src 'none'; script-src 'self'` and any of
+     those would be a violation. All styling is applied from player.js via
+     element.style.*, which CSP does not govern.
+     match.js must load before player.js: it defines the toVideoUrl used to
+     re-validate the `src` parameter. -->
 <body>
 <video id="v"></video>
+<p id="err" hidden></p>
+<script src="match.js"></script>
 <script src="player.js"></script>
 </body>
 </html>
